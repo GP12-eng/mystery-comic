@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#1a1000"/>
+  <circle cx="256" cy="200" r="80" fill="#8B7500" opacity="0.15"/>
+  <circle cx="256" cy="200" r="50" fill="#8B7500" opacity="0.1"/>
+  <text x="256" y="220" text-anchor="middle" font-size="64" fill="#8B7500" opacity="0.6">🎭</text>
+  <text x="256" y="340" text-anchor="middle" font-family="serif" font-size="22" fill="#9593A4">Eleventh Finger</text>
+  <text x="256" y="370" text-anchor="middle" font-family="monospace" font-size="11" fill="#5B5968">COMEDY</text>
+  <rect x="48" y="432" width="416" height="1" fill="#8B7500" opacity="0.12"/>
+  <text x="256" y="460" text-anchor="middle" font-family="monospace" font-size="10" fill="#5B5968">NEBULA NOIR</text>
+</svg>

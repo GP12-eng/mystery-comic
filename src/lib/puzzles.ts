@@ -1,0 +1,1480 @@
+import { CharacterId } from "./characters";
+
+// ── T1: Typed unlock condition union ──
+export type UnlockCondition =
+  | { type: "keyword"; keywords: string[]; matchThreshold: number }
+  | { type: "question_count"; minQuestions: number }
+  | { type: "reveal" };
+
+export interface ComicPanel {
+  id: string;
+  type: "cover" | "clue" | "reveal";
+  imageUrl: string;
+  localImage: string;
+  caption: string;
+  unlockCondition: UnlockCondition[];
+  layout: "full" | "spotlight" | "split";
+  characterId?: CharacterId;
+  characterRole?: string;
+}
+
+export interface Puzzle {
+  id: string;
+  surface: string;
+  truth: string;
+  key_facts: string[];
+  difficulty: "easy" | "medium" | "hard";
+  theme: PuzzleTheme;
+  surfaceImage: string;
+  revealImage: string;
+  localSurfaceImage?: string;
+  localRevealImage?: string;
+  // T7: Comic panel data
+  comicPanels: ComicPanel[];
+  // T7: Main narrator for this puzzle
+  narratorId: CharacterId;
+  // T7: Cast for reveal dialogue (1-4 characters)
+  narratorCast: CharacterId[];
+}
+
+export type PuzzleTheme = "horror" | "comedy" | "mystery" | "scifi" | "historical";
+
+export const THEME_LABELS: Record<PuzzleTheme, string> = {
+  horror: "Horror",
+  comedy: "Dark Comedy",
+  mystery: "Classic Mystery",
+  scifi: "Sci-Fi",
+  historical: "Historical",
+};
+
+export const THEME_ICONS: Record<PuzzleTheme, string> = {
+  horror: "🩸",
+  comedy: "🎭",
+  mystery: "🔍",
+  scifi: "🚀",
+  historical: "📜",
+};
+
+// ── Helper to build a comic image URL ──
+function comicUrl(puzzleSlug: string, panelIndex: number, description: string): string {
+  return `https://image.pollinations.ai/prompt/${encodeURIComponent(`2D animation style, Amphibia cartoon, clean linework, flat cel-shaded colors, dark atmospheric, ${description}, neo-noir mood, subtle N wax seal in corner, no text in image`)}?width=768&height=${panelIndex === 0 || panelIndex >= 5 ? 1024 : 768}&nologo=true`;
+}
+
+function localPath(puzzleSlug: string, panelIndex: number): string {
+  return `/images/comics/${puzzleSlug}-panel-${panelIndex}.svg`;
+}
+
+const BUILTIN_PUZZLES: Puzzle[] = [
+  // ═══════════════════════════════════════════════
+  // HORROR
+  // ═══════════════════════════════════════════════
+  {
+    id: "cabin_footsteps",
+    surface:
+      "A woman rents a remote cabin for the weekend. Every night at exactly 3:33 AM, she hears footsteps walking from the front door to her bedroom door, then stop. She checks—no one is ever there. On the third night, she doesn't check. She never leaves the cabin.",
+    truth:
+      "The cabin had a hidden basement where a man lived. Every night he came out through a trapdoor under the doormat, walked to her room, and returned. On the third night, he didn't return—he stayed in her room. She never left because she was killed.",
+    key_facts: [
+      "someone was living in the cabin",
+      "there was a hidden basement",
+      "the footsteps were real",
+      "the intruder came from inside the house",
+      "she was killed on the third night",
+    ],
+    difficulty: "medium",
+    theme: "horror",
+    surfaceImage:
+      "https://image.pollinations.ai/prompt/eerie%20atmospheric%20dark%20illustration%2C%20horror%20style%2C%20cinematic%20shadows%2C%20remote%20cabin%20in%20dark%20woods%2C%20footsteps%20at%20night%2C%20creepy%20atmosphere?width=512&height=512&nologo=true",
+    revealImage:
+      "https://image.pollinations.ai/prompt/horror%20comic%20panel%20dramatic%20reveal%2C%20dark%20atmosphere%2C%20cinematic%2C%20remote%20cabin%20in%20dark%20woods%2C%20footsteps%20at%20night%2C%20creepy%20atmosphere?width=512&height=512&nologo=true",
+    narratorId: "poe",
+    narratorCast: ["poe", "jin"],
+    comicPanels: [
+      {
+        id: "cabin_footsteps-0",
+        type: "cover",
+        imageUrl: comicUrl("cabin_footsteps", 0, "remote cabin in dark woods at night, single lit window, misty atmosphere, Lady Poe as mysterious narrator silhouette"),
+        localImage: localPath("cabin_footsteps", 0),
+        caption: "A remote cabin. Three nights. Footsteps at 3:33 AM.",
+        unlockCondition: [],
+        layout: "full",
+        characterId: "poe",
+        characterRole: "narrator",
+      },
+      {
+        id: "cabin_footsteps-1",
+        type: "clue",
+        imageUrl: comicUrl("cabin_footsteps", 1, "hidden trapdoor under a rug in a dark cabin, eerie lighting, suspense"),
+        localImage: localPath("cabin_footsteps", 1),
+        caption: "The footsteps came from beneath.",
+        unlockCondition: [{ type: "keyword", keywords: ["hidden basement", "trapdoor", "from inside", "under"], matchThreshold: 0.5 }],
+        layout: "spotlight",
+        characterId: "jin",
+        characterRole: "discovering the trapdoor",
+      },
+      {
+        id: "cabin_footsteps-2",
+        type: "clue",
+        imageUrl: comicUrl("cabin_footsteps", 2, "dark figure emerging from basement at night, carrying a lantern, creepy horror scene"),
+        localImage: localPath("cabin_footsteps", 2),
+        caption: "Someone was living there all along.",
+        unlockCondition: [{ type: "keyword", keywords: ["someone was living", "intruder", "hidden", "secret"], matchThreshold: 0.5 }],
+        layout: "split",
+      },
+      {
+        id: "cabin_footsteps-3",
+        type: "clue",
+        imageUrl: comicUrl("cabin_footsteps", 3, "woman peering through a keyhole, seeing a shadow on the other side, tense moment"),
+        localImage: localPath("cabin_footsteps", 3),
+        caption: "She should not have looked.",
+        unlockCondition: [{ type: "question_count", minQuestions: 10 }],
+        layout: "spotlight",
+        characterId: "poe",
+        characterRole: "watching from the shadows",
+      },
+      {
+        id: "cabin_footsteps-4",
+        type: "clue",
+        imageUrl: comicUrl("cabin_footsteps", 4, "bedroom door slightly open, dark figure visible in the gap, third night"),
+        localImage: localPath("cabin_footsteps", 4),
+        caption: "On the third night, the door stayed open.",
+        unlockCondition: [{ type: "keyword", keywords: ["third night", "killed", "died", "murdered", "dead"], matchThreshold: 0.5 }],
+        layout: "full",
+      },
+      {
+        id: "cabin_footsteps-5",
+        type: "reveal",
+        imageUrl: comicUrl("cabin_footsteps", 5, "dramatic reveal, the truth uncovered, dark cabin with the hidden basement exposed, climactic horror composition"),
+        localImage: localPath("cabin_footsteps", 5),
+        caption: "The truth: the cabin had a hidden basement. On the third night, the intruder stayed in her room.",
+        unlockCondition: [{ type: "reveal" }],
+        layout: "full",
+        characterId: "poe",
+        characterRole: "revealing the dark truth",
+      },
+      {
+        id: "cabin_footsteps-6",
+        type: "reveal",
+        imageUrl: comicUrl("cabin_footsteps", 6, "final panel, dark atmospheric conclusion, moonlit cabin exterior, haunting silence"),
+        localImage: localPath("cabin_footsteps", 6),
+        caption: "She never left the cabin.",
+        unlockCondition: [{ type: "reveal" }],
+        layout: "full",
+      },
+    ],
+  },
+  {
+    id: "mirror_selfie",
+    surface:
+      "A teenager takes a selfie in her bedroom mirror and posts it online. Twenty minutes later, the police are at her door. Looking at the photo, the officers immediately arrest her father. Why?",
+    truth:
+      "In the mirror reflection behind the girl, a dark basement door is visible. Inside, a human hand can be seen. Her father had been keeping kidnapping victims in the basement, and the mirror captured the evidence.",
+    key_facts: [
+      "the mirror reflected something behind her",
+      "a victim was visible in the reflection",
+      "the father was a kidnapper",
+      "evidence was caught in the photo",
+      "someone was being held captive",
+    ],
+    difficulty: "medium",
+    theme: "horror",
+    surfaceImage:
+      "https://image.pollinations.ai/prompt/eerie%20atmospheric%20dark%20illustration%2C%20horror%20style%2C%20cinematic%20shadows%2C%20teenager%20taking%20mirror%20selfie%2C%20dark%20basement%20door%20reflection%2C%20creepy%20discovery?width=512&height=512&nologo=true",
+    revealImage:
+      "https://image.pollinations.ai/prompt/horror%20comic%20panel%20dramatic%20reveal%2C%20dark%20atmosphere%2C%20cinematic%2C%20teenager%20taking%20mirror%20selfie%2C%20dark%20basement%20door%20reflection%2C%20creepy%20discovery?width=512&height=512&nologo=true",
+    narratorId: "poe",
+    narratorCast: ["poe"],
+    comicPanels: [
+      {
+        id: "mirror_selfie-0",
+        type: "cover",
+        imageUrl: comicUrl("mirror_selfie", 0, "teenage girl taking a selfie in bedroom mirror, phone flash, dark room, Lady Poe watching from the reflection"),
+        localImage: localPath("mirror_selfie", 0),
+        caption: "A selfie. A mirror. Something captured that shouldn't have been.",
+        unlockCondition: [],
+        layout: "full",
+        characterId: "poe",
+        characterRole: "narrator",
+      },
+      {
+        id: "mirror_selfie-1",
+        type: "clue",
+        imageUrl: comicUrl("mirror_selfie", 1, "mirror reflection showing a dark basement door behind the girl, subtle horror detail"),
+        localImage: localPath("mirror_selfie", 1),
+        caption: "The mirror showed more than her reflection.",
+        unlockCondition: [{ type: "keyword", keywords: ["mirror reflected", "reflection", "behind her", "background"], matchThreshold: 0.5 }],
+        layout: "spotlight",
+        characterId: "jin",
+        characterRole: "noticing the detail",
+      },
+      {
+        id: "mirror_selfie-2",
+        type: "clue",
+        imageUrl: comicUrl("mirror_selfie", 2, "close up of the reflection, a human hand visible inside the dark doorway, chilling discovery"),
+        localImage: localPath("mirror_selfie", 2),
+        caption: "Someone was there. Visible in the frame.",
+        unlockCondition: [{ type: "keyword", keywords: ["victim", "hand", "visible", "someone", "person"], matchThreshold: 0.5 }],
+        layout: "spotlight",
+      },
+      {
+        id: "mirror_selfie-3",
+        type: "clue",
+        imageUrl: comicUrl("mirror_selfie", 3, "police arriving at the front door, flashing lights, father being arrested"),
+        localImage: localPath("mirror_selfie", 3),
+        caption: "Twenty minutes later, the police arrived.",
+        unlockCondition: [{ type: "question_count", minQuestions: 8 }],
+        layout: "full",
+      },
+      {
+        id: "mirror_selfie-4",
+        type: "clue",
+        imageUrl: comicUrl("mirror_selfie", 4, "the father being led away in handcuffs, his dark secret exposed"),
+        localImage: localPath("mirror_selfie", 4),
+        caption: "The father's secret was no longer hidden.",
+        unlockCondition: [{ type: "keyword", keywords: ["kidnapper", "father", "arrested", "captive", "keeping"], matchThreshold: 0.5 }],
+        layout: "full",
+        characterId: "poe",
+        characterRole: "witnessing justice",
+      },
+      {
+        id: "mirror_selfie-5",
+        type: "reveal",
+        imageUrl: comicUrl("mirror_selfie", 5, "dramatic reveal showing the reflection detail, the hidden basement door with a figure inside"),
+        localImage: localPath("mirror_selfie", 5),
+        caption: "The mirror captured the evidence: a victim in the basement. The father was the kidnapper.",
+        unlockCondition: [{ type: "reveal" }],
+        layout: "full",
+        characterId: "poe",
+        characterRole: "revealing the truth",
+      },
+      {
+        id: "mirror_selfie-6",
+        type: "reveal",
+        imageUrl: comicUrl("mirror_selfie", 6, "final panel, the mirror on the wall, now a silent witness to everything"),
+        localImage: localPath("mirror_selfie", 6),
+        caption: "Sometimes mirrors don't just reflect. They reveal.",
+        unlockCondition: [{ type: "reveal" }],
+        layout: "full",
+      },
+    ],
+  },
+  {
+    id: "last_text",
+    surface:
+      "A woman receives a text from her husband: 'I'm coming home early. There's someone in the house.' She calls the police. When they arrive, they find the husband dead in the living room. The wife is unharmed. Who sent the text?",
+    truth:
+      "The intruder sent the text. He had already killed the husband and used the husband's phone to lure the wife home. But the wife was already home—in a different room—and the intruder didn't know.",
+    key_facts: [
+      "the intruder sent the text",
+      "the husband was already dead",
+      "the intruder used the dead man's phone",
+      "the wife was in a different room",
+      "the intruder didn't know she was home",
+    ],
+    difficulty: "medium",
+    theme: "horror",
+    surfaceImage:
+      "https://image.pollinations.ai/prompt/eerie%20atmospheric%20dark%20illustration%2C%20horror%20style%2C%20cinematic%20shadows%2C%20woman%20receiving%20text%20message%20in%20dark%20house%2C%20mysterious%20phone%2C%20suspense?width=512&height=512&nologo=true",
+    revealImage:
+      "https://image.pollinations.ai/prompt/horror%20comic%20panel%20dramatic%20reveal%2C%20dark%20atmosphere%2C%20cinematic%2C%20woman%20receiving%20text%20message%20in%20dark%20house%2C%20mysterious%20phone%2C%20suspense?width=512&height=512&nologo=true",
+    narratorId: "poe",
+    narratorCast: ["poe", "knox"],
+    comicPanels: [
+      {
+        id: "last_text-0",
+        type: "cover",
+        imageUrl: comicUrl("last_text", 0, "woman holding phone with ominous text message in a dark house, Lady Poe whispering nearby"),
+        localImage: localPath("last_text", 0),
+        caption: "'I'm coming home early. There's someone in the house.'",
+        unlockCondition: [],
+        layout: "full",
+        characterId: "poe",
+        characterRole: "narrator",
+      },
+      {
+        id: "last_text-1",
+        type: "clue",
+        imageUrl: comicUrl("last_text", 1, "dark living room, a body on the floor, phone lying nearby, grim discovery"),
+        localImage: localPath("last_text", 1),
+        caption: "The husband was already dead.",
+        unlockCondition: [{ type: "keyword", keywords: ["husband dead", "already dead", "killed", "body"], matchThreshold: 0.5 }],
+        layout: "spotlight",
+      },
+      {
+        id: "last_text-2",
+        type: "clue",
+        imageUrl: comicUrl("last_text", 2, "intruder holding the dead man's phone, typing a message, dark silhouette figure"),
+        localImage: localPath("last_text", 2),
+        caption: "The text did not come from the husband.",
+        unlockCondition: [{ type: "keyword", keywords: ["intruder", "phone", "text", "sent", "someone else"], matchThreshold: 0.5 }],
+        layout: "split",
+        characterId: "jin",
+        characterRole: "piecing it together",
+      },
+      {
+        id: "last_text-3",
+        type: "clue",
+        imageUrl: comicUrl("last_text", 3, "woman hiding in a different room, hand over her mouth, terrified"),
+        localImage: localPath("last_text", 3),
+        caption: "But the wife was already home.",
+        unlockCondition: [{ type: "keyword", keywords: ["wife", "already home", "different room", "hiding"], matchThreshold: 0.5 }],
+        layout: "spotlight",
+      },
+      {
+        id: "last_text-4",
+        type: "clue",
+        imageUrl: comicUrl("last_text", 4, "the intruder lurking through the dark house, unaware the wife is present, building tension"),
+        localImage: localPath("last_text", 4),
+        caption: "The intruder didn't know she was there.",
+        unlockCondition: [{ type: "question_count", minQuestions: 12 }],
+        layout: "full",
+        characterId: "poe",
+        characterRole: "building dread",
+      },
+      {
+        id: "last_text-5",
+        type: "reveal",
+        imageUrl: comicUrl("last_text", 5, "dramatic climactic reveal, the full story comes together, intruder confronted"),
+        localImage: localPath("last_text", 5),
+        caption: "The intruder sent the text from the dead man's phone. He was trying to lure the wife home — but she was there all along.",
+        unlockCondition: [{ type: "reveal" }],
+        layout: "full",
+        characterId: "poe",
+        characterRole: "revealing the horrific irony",
+      },
+      {
+        id: "last_text-6",
+        type: "reveal",
+        imageUrl: comicUrl("last_text", 6, "final panel, the phone screen dimming, the house in cold silence"),
+        localImage: localPath("last_text", 6),
+        caption: "A text sent by the dead. A wife who never needed the warning.",
+        unlockCondition: [{ type: "reveal" }],
+        layout: "full",
+      },
+    ],
+  },
+
+  // ═══════════════════════════════════════════════
+  // DARK COMEDY
+  // ═══════════════════════════════════════════════
+  {
+    id: "gun_hiccups",
+    surface:
+      "A woman walks into a bar and asks for a glass of water. The bartender pulls out a gun and points it at her head. She pauses, smiles, says 'thank you,' and leaves. Why?",
+    truth:
+      "The woman had hiccups. She went into the bar to get water to cure them. The bartender recognized the situation and cured her hiccups by frightening her with the gun. She said thank you because her hiccups stopped.",
+    key_facts: [
+      "the woman had hiccups",
+      "water was for curing hiccups",
+      "the bartender scared her intentionally",
+      "being frightened cures hiccups",
+      "she was happy the hiccups stopped",
+    ],
+    difficulty: "easy",
+    theme: "comedy",
+    surfaceImage:
+      "https://image.pollinations.ai/prompt/whimsical%20dark%20comedy%20illustration%2C%20stylized%2C%20warm%20tones%2C%20woman%20in%20bar%2C%20bartender%20pointing%20gun%2C%20surprising%20twist%2C%20humorous?width=512&height=512&nologo=true",
+    revealImage:
+      "https://image.pollinations.ai/prompt/dark%20comedy%20comic%20panel%20reveal%2C%20ironic%2C%20expressive%2C%20stylized%2C%20woman%20in%20bar%2C%20bartender%20pointing%20gun%2C%20surprising%20twist%2C%20humorous?width=512&height=512&nologo=true",
+    narratorId: "jin",
+    narratorCast: ["jin"],
+    comicPanels: [
+      {
+        id: "gun_hiccups-0",
+        type: "cover",
+        imageUrl: comicUrl("gun_hiccups", 0, "woman walking into a warm-lit bar, hiccupping, Detective Jin watching from a barstool"),
+        localImage: localPath("gun_hiccups", 0),
+        caption: "A woman walks into a bar. She wants water. What happens next defies logic.",
+        unlockCondition: [],
+        layout: "full",
+        characterId: "jin",
+        characterRole: "observing from the bar",
+      },
+      {
+        id: "gun_hiccups-1",
+        type: "clue",
+        imageUrl: comicUrl("gun_hiccups", 1, "bartender pulling out a gun, woman hiccupping, absurd situation with dark humor"),
+        localImage: localPath("gun_hiccups", 1),
+        caption: "The bartender pulled out a gun. But this wasn't a robbery.",
+        unlockCondition: [{ type: "keyword", keywords: ["hiccups", "water", "cure", "gun", "scared"], matchThreshold: 0.5 }],
+        layout: "spotlight",
+      },
+      {
+        id: "gun_hiccups-2",
+        type: "clue",
+        imageUrl: comicUrl("gun_hiccups", 2, "close up of the woman's face going from fear to relief, the moment the hiccups stop"),
+        localImage: localPath("gun_hiccups", 2),
+        caption: "And then... the hiccups stopped.",
+        unlockCondition: [{ type: "question_count", minQuestions: 6 }],
+        layout: "spotlight",
+        characterId: "jin",
+        characterRole: "connecting the dots",
+      },
+      {
+        id: "gun_hiccups-3",
+        type: "clue",
+        imageUrl: comicUrl("gun_hiccups", 3, "woman smiling gratefully at the bartender, an unexpected connection between two strangers"),
+        localImage: localPath("gun_hiccups", 3),
+        caption: "She smiled. She said 'thank you.' She left.",
+        unlockCondition: [{ type: "keyword", keywords: ["thank you", "smiled", "happy", "grateful", "cured"], matchThreshold: 0.5 }],
+        layout: "full",
+      },
+      {
+        id: "gun_hiccups-4",
+        type: "reveal",
+        imageUrl: comicUrl("gun_hiccups", 4, "dramatic comedic reveal, the full absurd situation explained, warm comedic lighting"),
+        localImage: localPath("gun_hiccups", 4),
+        caption: "The bartender scared her — on purpose. The best cure for hiccups is a gun to the head. She was grateful.",
+        unlockCondition: [{ type: "reveal" }],
+        layout: "full",
+        characterId: "jin",
+        characterRole: "delivering the punchline",
+      },
+      {
+        id: "gun_hiccups-5",
+        type: "reveal",
+        imageUrl: comicUrl("gun_hiccups", 5, "final comedic panel, the bartender polishing a glass with a knowing smirk"),
+        localImage: localPath("gun_hiccups", 5),
+        caption: "The best bartenders solve problems you didn't know could be solved that way.",
+        unlockCondition: [{ type: "reveal" }],
+        layout: "full",
+      },
+    ],
+  },
+  {
+    id: "ventriloquist_dinner",
+    surface:
+      "A man takes his dummy to a fancy restaurant. He orders an expensive meal, eats everything, then pulls out a gun and shoots the dummy in the head. He pays the bill and leaves. The waiter calls the police and reports a murder. Why?",
+    truth:
+      "The man was a ventriloquist. He got into a loud argument with his dummy during dinner, then shot it. The restaurant staff, seeing only from a distance, thought the dummy was a real person and reported it as a murder. The 'victim' was a puppet.",
+    key_facts: [
+      "the dummy was a ventriloquist puppet",
+      "he shot the dummy, not a person",
+      "staff mistook the dummy for a real person",
+      "no one actually died",
+      "it was a performance or argument",
+    ],
+    difficulty: "easy",
+    theme: "comedy",
+    surfaceImage:
+      "https://image.pollinations.ai/prompt/whimsical%20dark%20comedy%20illustration%2C%20stylized%2C%20warm%20tones%2C%20ventriloquist%20at%20restaurant%20with%20dummy%2C%20dramatic%20argument%2C%20dark%20humor?width=512&height=512&nologo=true",
+    revealImage:
+      "https://image.pollinations.ai/prompt/dark%20comedy%20comic%20panel%20reveal%2C%20ironic%2C%20expressive%2C%20stylized%2C%20ventriloquist%20at%20restaurant%20with%20dummy%2C%20dramatic%20argument%2C%20dark%20humor?width=512&height=512&nologo=true",
+    narratorId: "jin",
+    narratorCast: ["jin", "az"],
+    comicPanels: [
+      {
+        id: "ventriloquist_dinner-0",
+        type: "cover",
+        imageUrl: comicUrl("ventriloquist_dinner", 0, "fancy restaurant, a man sitting with a ventriloquist dummy across from him, other diners looking confused"),
+        localImage: localPath("ventriloquist_dinner", 0),
+        caption: "A man and his dummy. A fancy dinner. And then... a gunshot.",
+        unlockCondition: [],
+        layout: "full",
+        characterId: "jin",
+        characterRole: "observing the scene",
+      },
+      {
+        id: "ventriloquist_dinner-1",
+        type: "clue",
+        imageUrl: comicUrl("ventriloquist_dinner", 1, "man arguing loudly with his dummy, animated gestures, the dummy seeming to argue back"),
+        localImage: localPath("ventriloquist_dinner", 1),
+        caption: "The argument was loud. Everyone noticed.",
+        unlockCondition: [{ type: "keyword", keywords: ["ventriloquist", "puppet", "dummy", "argument", "performance"], matchThreshold: 0.5 }],
+        layout: "spotlight",
+      },
+      {
+        id: "ventriloquist_dinner-2",
+        type: "clue",
+        imageUrl: comicUrl("ventriloquist_dinner", 2, "waiter seen from a distance, looking horrified, mistaking the dummy for a real person"),
+        localImage: localPath("ventriloquist_dinner", 2),
+        caption: "From across the room, the dummy looked very real.",
+        unlockCondition: [{ type: "keyword", keywords: ["waiter", "staff", "distance", "saw", "mistook"], matchThreshold: 0.5 }],
+        layout: "split",
+        characterId: "az",
+        characterRole: "watching in disbelief",
+      },
+      {
+        id: "ventriloquist_dinner-3",
+        type: "clue",
+        imageUrl: comicUrl("ventriloquist_dinner", 3, "the man shooting the dummy in the head, a dramatic but absurd moment"),
+        localImage: localPath("ventriloquist_dinner", 3),
+        caption: "He shot the dummy. Not a person. A puppet.",
+        unlockCondition: [{ type: "question_count", minQuestions: 8 }],
+        layout: "spotlight",
+      },
+      {
+        id: "ventriloquist_dinner-4",
+        type: "reveal",
+        imageUrl: comicUrl("ventriloquist_dinner", 4, "comedic reveal panel, the dummy lying dramatically on the table, the man paying calmly"),
+        localImage: localPath("ventriloquist_dinner", 4),
+        caption: "The 'victim' was a puppet. The waiter called the police over a ventriloquist's argument with himself.",
+        unlockCondition: [{ type: "reveal" }],
+        layout: "full",
+        characterId: "jin",
+        characterRole: "delivering the punchline",
+      },
+      {
+        id: "ventriloquist_dinner-5",
+        type: "reveal",
+        imageUrl: comicUrl("ventriloquist_dinner", 5, "final panel, the waiter on the phone, the dummy winking at the reader"),
+        localImage: localPath("ventriloquist_dinner", 5),
+        caption: "The waiter still doesn't know. The dummy... might.",
+        unlockCondition: [{ type: "reveal" }],
+        layout: "full",
+      },
+    ],
+  },
+  {
+    id: "eleventh_finger",
+    surface:
+      "A magician performs a trick where he appears to cut off his finger. The audience gasps. Then he reveals he still has ten fingers. A doctor in the audience immediately calls the police. Why?",
+    truth:
+      "The magician started with eleven fingers. He had an extra finger (polydactyly). Cutting one off still left him with ten. The doctor realized the 'trick' was real mutilation, not an illusion.",
+    key_facts: [
+      "the magician had eleven fingers",
+      "he really cut off a finger",
+      "ten fingers remained after the cut",
+      "it was real, not an illusion",
+      "the doctor recognized actual injury",
+    ],
+    difficulty: "medium",
+    theme: "comedy",
+    surfaceImage:
+      "https://image.pollinations.ai/prompt/whimsical%20dark%20comedy%20illustration%2C%20stylized%2C%20warm%20tones%2C%20magician%20performing%20finger%20trick%20on%20stage%2C%20audience%20gasping%2C%20theatrical?width=512&height=512&nologo=true",
+    revealImage:
+      "https://image.pollinations.ai/prompt/dark%20comedy%20comic%20panel%20reveal%2C%20ironic%2C%20expressive%2C%20stylized%2C%20magician%20performing%20finger%20trick%20on%20stage%2C%20audience%20gasping%2C%20theatrical?width=512&height=512&nologo=true",
+    narratorId: "az",
+    narratorCast: ["az", "jin"],
+    comicPanels: [
+      {
+        id: "eleventh_finger-0",
+        type: "cover",
+        imageUrl: comicUrl("eleventh_finger", 0, "magician on stage, dramatic lighting, performing a finger-cutting illusion, Az in the audience with wide eyes"),
+        localImage: localPath("eleventh_finger", 0),
+        caption: "A magic trick. A finger. The audience gasped. But a doctor saw something else.",
+        unlockCondition: [],
+        layout: "full",
+        characterId: "az",
+        characterRole: "watching from the front row",
+      },
+      {
+        id: "eleventh_finger-1",
+        type: "clue",
+        imageUrl: comicUrl("eleventh_finger", 1, "close up of the magician's hands, eleven fingers visible, one being cut"),
+        localImage: localPath("eleventh_finger", 1),
+        caption: "The magician had eleven fingers.",
+        unlockCondition: [{ type: "keyword", keywords: ["eleven", "extra finger", "polydactyly", "born with"], matchThreshold: 0.5 }],
+        layout: "spotlight",
+        characterId: "jin",
+        characterRole: "counting carefully",
+      },
+      {
+        id: "eleventh_finger-2",
+        type: "clue",
+        imageUrl: comicUrl("eleventh_finger", 2, "audience member — a doctor — standing up with a horrified expression, reaching for a phone"),
+        localImage: localPath("eleventh_finger", 2),
+        caption: "A doctor in the audience didn't applaud.",
+        unlockCondition: [{ type: "keyword", keywords: ["doctor", "audience", "saw", "medical", "realized"], matchThreshold: 0.5 }],
+        layout: "split",
+      },
+      {
+        id: "eleventh_finger-3",
+        type: "clue",
+        imageUrl: comicUrl("eleventh_finger", 3, "the magician showing ten remaining fingers, a bloody prop hidden from view"),
+        localImage: localPath("eleventh_finger", 3),
+        caption: "Ten fingers remained. But one was missing.",
+        unlockCondition: [{ type: "question_count", minQuestions: 10 }],
+        layout: "spotlight",
+        characterId: "az",
+        characterRole: "connecting the dots",
+      },
+      {
+        id: "eleventh_finger-4",
+        type: "reveal",
+        imageUrl: comicUrl("eleventh_finger", 4, "dramatic reveal of the magician's secret, the real self-mutilation exposed"),
+        localImage: localPath("eleventh_finger", 4),
+        caption: "The 'magic trick' was real. He started with eleven fingers. He really cut one off. The doctor recognized the injury.",
+        unlockCondition: [{ type: "reveal" }],
+        layout: "full",
+        characterId: "jin",
+        characterRole: "revealing the grim truth",
+      },
+      {
+        id: "eleventh_finger-5",
+        type: "reveal",
+        imageUrl: comicUrl("eleventh_finger", 5, "final panel, the empty stage, a single spotlight, the audience gone"),
+        localImage: localPath("eleventh_finger", 5),
+        caption: "Some tricks are too real to applaud.",
+        unlockCondition: [{ type: "reveal" }],
+        layout: "full",
+      },
+    ],
+  },
+
+  // ═══════════════════════════════════════════════
+  // CLASSIC MYSTERY
+  // ═══════════════════════════════════════════════
+  {
+    id: "turtle_soup_classic",
+    surface:
+      "A man walks into a restaurant by the sea and orders turtle soup. He takes one sip, puts down his spoon, walks to the pier, and jumps to his death. Why?",
+    truth:
+      "The man was a sailor shipwrecked years ago with two friends. When they ran out of food, one friend claimed to have made 'turtle soup' from a sea turtle. The man survived and was rescued. Now, tasting real turtle soup, he realized the soup his friend made couldn't have been turtle—it was the flesh of their third friend, who had 'disappeared' during the shipwreck.",
+    key_facts: [
+      "the man was a shipwreck survivor",
+      "he had been stranded at sea",
+      "a friend made 'turtle soup' during the stranding",
+      "the soup was actually human flesh",
+      "tasting real turtle soup revealed the truth",
+      "guilt drove him to suicide",
+    ],
+    difficulty: "medium",
+    theme: "mystery",
+    surfaceImage:
+      "https://image.pollinations.ai/prompt/noir%20detective%20illustration%2C%20dramatic%20shadows%2C%20atmospheric%2C%20man%20in%20seaside%20restaurant%20tasting%20soup%2C%20dramatic%20revelation%2C%20noir?width=512&height=512&nologo=true",
+    revealImage:
+      "https://image.pollinations.ai/prompt/mystery%20comic%20panel%20finale%2C%20detective%20story%2C%20atmospheric%20noir%2C%20man%20in%20seaside%20restaurant%20tasting%20soup%2C%20dramatic%20revelation%2C%20noir?width=512&height=512&nologo=true",
+    narratorId: "knox",
+    narratorCast: ["knox", "poe"],
+    comicPanels: [
+      {
+        id: "turtle_soup_classic-0",
+        type: "cover",
+        imageUrl: comicUrl("turtle_soup_classic", 0, "seaside restaurant, man sitting alone at a table, bowl of soup, Professor Knox narrating"),
+        localImage: localPath("turtle_soup_classic", 0),
+        caption: "A bowl of soup. One sip. And a man walks to his death. Why?",
+        unlockCondition: [],
+        layout: "full",
+        characterId: "knox",
+        characterRole: "setting the scene",
+      },
+      {
+        id: "turtle_soup_classic-1",
+        type: "clue",
+        imageUrl: comicUrl("turtle_soup_classic", 1, "flashback — three men on a small lifeboat in a stormy sea, desperate and starving"),
+        localImage: localPath("turtle_soup_classic", 1),
+        caption: "Years ago, he was stranded at sea.",
+        unlockCondition: [{ type: "keyword", keywords: ["shipwreck", "stranded", "sailor", "survivor", "sea"], matchThreshold: 0.5 }],
+        layout: "spotlight",
+      },
+      {
+        id: "turtle_soup_classic-2",
+        type: "clue",
+        imageUrl: comicUrl("turtle_soup_classic", 2, "close up of a bowl of soup, the liquid swirling ominously, a dark secret within"),
+        localImage: localPath("turtle_soup_classic", 2),
+        caption: "The soup held a secret.",
+        unlockCondition: [{ type: "keyword", keywords: ["soup", "turtle", "flesh", "human", "food"], matchThreshold: 0.5 }],
+        layout: "spotlight",
+        characterId: "poe",
+        characterRole: "hinting at darkness",
+      },
+      {
+        id: "turtle_soup_classic-3",
+        type: "clue",
+        imageUrl: comicUrl("turtle_soup_classic", 3, "one friend cooking over a makeshift fire on the lifeboat, the other friend nowhere to be seen"),
+        localImage: localPath("turtle_soup_classic", 3),
+        caption: "One friend made soup. The other 'disappeared.'",
+        unlockCondition: [{ type: "question_count", minQuestions: 10 }],
+        layout: "split",
+        characterId: "jin",
+        characterRole: "tracing the evidence",
+      },
+      {
+        id: "turtle_soup_classic-4",
+        type: "clue",
+        imageUrl: comicUrl("turtle_soup_classic", 4, "the man's face as he tastes the soup, the horrible realization dawning"),
+        localImage: localPath("turtle_soup_classic", 4),
+        caption: "One sip was all it took. He knew.",
+        unlockCondition: [{ type: "keyword", keywords: ["tasted", "real turtle", "realized", "truth", "flesh"], matchThreshold: 0.5 }],
+        layout: "spotlight",
+        characterId: "knox",
+        characterRole: "observing the revelation",
+      },
+      {
+        id: "turtle_soup_classic-5",
+        type: "reveal",
+        imageUrl: comicUrl("turtle_soup_classic", 5, "dramatic noir reveal, the man standing at the pier, the ocean below, the full weight of the truth"),
+        localImage: localPath("turtle_soup_classic", 5),
+        caption: "He tasted real turtle soup — and realized what he'd eaten years ago wasn't turtle. It was his friend. He couldn't live with the knowledge.",
+        unlockCondition: [{ type: "reveal" }],
+        layout: "full",
+        characterId: "knox",
+        characterRole: "revealing the tragic truth",
+      },
+      {
+        id: "turtle_soup_classic-6",
+        type: "reveal",
+        imageUrl: comicUrl("turtle_soup_classic", 6, "final panel, the empty restaurant table, the bowl of soup half-full, the sea beyond the window"),
+        localImage: localPath("turtle_soup_classic", 6),
+        caption: "Some truths are too heavy to carry back from the sea.",
+        unlockCondition: [{ type: "reveal" }],
+        layout: "full",
+      },
+    ],
+  },
+  {
+    id: "locked_library",
+    surface:
+      "A man is found dead in a locked library with a knife in his back. There is no murder weapon—the knife is still in the wound. The door was bolted from the inside. The only other thing in the room: a puddle of water on the floor.",
+    truth:
+      "The man was an amateur magician. He was practicing a trick: a knife frozen in a block of ice is positioned to stab a dummy when it melts. He accidentally triggered the mechanism while standing in the wrong place. The ice melted, leaving the puddle of water.",
+    key_facts: [
+      "the man was a magician",
+      "the knife was held in ice",
+      "the ice melted leaving water",
+      "the trick was set up to stab a dummy",
+      "he accidentally got in the way",
+      "the door was locked because he was alone",
+    ],
+    difficulty: "medium",
+    theme: "mystery",
+    surfaceImage:
+      "https://image.pollinations.ai/prompt/noir%20detective%20illustration%2C%20dramatic%20shadows%2C%20atmospheric%2C%20locked%20library%20room%2C%20dead%20body%2C%20puddle%20of%20water%2C%20mysterious%20crime%20scene?width=512&height=512&nologo=true",
+    revealImage:
+      "https://image.pollinations.ai/prompt/mystery%20comic%20panel%20finale%2C%20detective%20story%2C%20atmospheric%20noir%2C%20locked%20library%20room%2C%20dead%20body%2C%20puddle%20of%20water%2C%20mysterious%20crime%20scene?width=512&height=512&nologo=true",
+    narratorId: "knox",
+    narratorCast: ["knox"],
+    comicPanels: [
+      {
+        id: "locked_library-0",
+        type: "cover",
+        imageUrl: comicUrl("locked_library", 0, "locked library room, a body on the floor, a puddle of water, Professor Knox examining the scene"),
+        localImage: localPath("locked_library", 0),
+        caption: "A locked room. A dead man. A knife in his back. And... a puddle of water?",
+        unlockCondition: [],
+        layout: "full",
+        characterId: "knox",
+        characterRole: "examining the crime scene",
+      },
+      {
+        id: "locked_library-1",
+        type: "clue",
+        imageUrl: comicUrl("locked_library", 1, "close up of the puddle of water on the floor, a clue that shouldn't be there"),
+        localImage: localPath("locked_library", 1),
+        caption: "Why was there water on the floor?",
+        unlockCondition: [{ type: "keyword", keywords: ["water", "puddle", "ice", "melted", "liquid"], matchThreshold: 0.5 }],
+        layout: "spotlight",
+        characterId: "jin",
+        characterRole: "examining the puddle",
+      },
+      {
+        id: "locked_library-2",
+        type: "clue",
+        imageUrl: comicUrl("locked_library", 2, "the man's study, magic props scattered, a dummy in the corner, amateur magician equipment"),
+        localImage: localPath("locked_library", 2),
+        caption: "The victim was an amateur magician.",
+        unlockCondition: [{ type: "keyword", keywords: ["magician", "magic", "trick", "amateur", "practicing"], matchThreshold: 0.5 }],
+        layout: "split",
+      },
+      {
+        id: "locked_library-3",
+        type: "clue",
+        imageUrl: comicUrl("locked_library", 3, "diagram showing the ice-knife mechanism, frozen blade positioned above a dummy"),
+        localImage: localPath("locked_library", 3),
+        caption: "The knife was held in a block of ice.",
+        unlockCondition: [{ type: "question_count", minQuestions: 10 }],
+        layout: "spotlight",
+        characterId: "knox",
+        characterRole: "reconstructing the mechanism",
+      },
+      {
+        id: "locked_library-4",
+        type: "clue",
+        imageUrl: comicUrl("locked_library", 4, "the man accidentally stepping into the wrong position, the ice about to release the knife"),
+        localImage: localPath("locked_library", 4),
+        caption: "He was in the wrong place at the wrong time.",
+        unlockCondition: [{ type: "keyword", keywords: ["accidentally", "wrong place", "triggered", "mechanism", "dummy"], matchThreshold: 0.5 }],
+        layout: "full",
+      },
+      {
+        id: "locked_library-5",
+        type: "reveal",
+        imageUrl: comicUrl("locked_library", 5, "dramatic noir reveal, the full mechanism visible, the ice melted, the knife in position"),
+        localImage: localPath("locked_library", 5),
+        caption: "A magic trick gone wrong. The ice melted. The knife fell. He was standing where the dummy should have been. The water was all that remained of the 'murder weapon.'",
+        unlockCondition: [{ type: "reveal" }],
+        layout: "full",
+        characterId: "knox",
+        characterRole: "revealing the logical truth",
+      },
+      {
+        id: "locked_library-6",
+        type: "reveal",
+        imageUrl: comicUrl("locked_library", 6, "final panel, the locked door, the empty room, the truth revealed but the tragedy remains"),
+        localImage: localPath("locked_library", 6),
+        caption: "No murderer. Just a trick that tricked its creator.",
+        unlockCondition: [{ type: "reveal" }],
+        layout: "full",
+      },
+    ],
+  },
+  {
+    id: "birthday_cake_betrayal",
+    surface:
+      "A woman bakes a birthday cake for her new husband. He takes one bite, puts down his fork, and calls the police, sobbing. She is arrested on the spot. What did the cake reveal?",
+    truth:
+      "The woman's previous husband had disappeared years ago. Her new husband—who was actually the previous husband's brother—recognized a unique, secret family recipe in the cake. The recipe had only been known to the first wife. The cake proved she had been married to his brother, who she had killed.",
+    key_facts: [
+      "the woman was previously married",
+      "the new husband was the previous husband's brother",
+      "the cake recipe was a family secret",
+      "the recipe identified her as the first wife",
+      "the previous husband was murdered",
+    ],
+    difficulty: "medium",
+    theme: "mystery",
+    surfaceImage:
+      "https://image.pollinations.ai/prompt/noir%20detective%20illustration%2C%20dramatic%20shadows%2C%20atmospheric%2C%20woman%20baking%20birthday%20cake%2C%20husband%20discovering%20secret%2C%20domestic%20mystery?width=512&height=512&nologo=true",
+    revealImage:
+      "https://image.pollinations.ai/prompt/mystery%20comic%20panel%20finale%2C%20detective%20story%2C%20atmospheric%20noir%2C%20woman%20baking%20birthday%20cake%2C%20husband%20discovering%20secret%2C%20domestic%20mystery?width=512&height=512&nologo=true",
+    narratorId: "knox",
+    narratorCast: ["knox", "jin"],
+    comicPanels: [
+      {
+        id: "birthday_cake_betrayal-0",
+        type: "cover",
+        imageUrl: comicUrl("birthday_cake_betrayal", 0, "domestic kitchen scene, woman presenting birthday cake, husband about to take a bite, Professor Knox observing"),
+        localImage: localPath("birthday_cake_betrayal", 0),
+        caption: "A birthday cake. One bite. And a marriage ends with a phone call to the police.",
+        unlockCondition: [],
+        layout: "full",
+        characterId: "knox",
+        characterRole: "setting the domestic scene",
+      },
+      {
+        id: "birthday_cake_betrayal-1",
+        type: "clue",
+        imageUrl: comicUrl("birthday_cake_betrayal", 1, "close up of the husband's face, tears streaming, the fork dropped, a look of horrified recognition"),
+        localImage: localPath("birthday_cake_betrayal", 1),
+        caption: "One bite. He stopped eating. He was sobbing.",
+        unlockCondition: [{ type: "keyword", keywords: ["recipe", "taste", "recognized", "family", "secret"], matchThreshold: 0.5 }],
+        layout: "spotlight",
+        characterId: "jin",
+        characterRole: "watching the reaction",
+      },
+      {
+        id: "birthday_cake_betrayal-2",
+        type: "clue",
+        imageUrl: comicUrl("birthday_cake_betrayal", 2, "flashback — old family photo, two brothers, one now missing, the other grieving"),
+        localImage: localPath("birthday_cake_betrayal", 2),
+        caption: "This was the missing brother's family recipe.",
+        unlockCondition: [{ type: "keyword", keywords: ["brother", "previous husband", "family", "missing", "disappeared"], matchThreshold: 0.5 }],
+        layout: "split",
+      },
+      {
+        id: "birthday_cake_betrayal-3",
+        type: "clue",
+        imageUrl: comicUrl("birthday_cake_betrayal", 3, "the wedding photo, the happy couple, a shadow over the bride's smile"),
+        localImage: localPath("birthday_cake_betrayal", 3),
+        caption: "The new husband was the brother of the man she'd killed.",
+        unlockCondition: [{ type: "question_count", minQuestions: 10 }],
+        layout: "spotlight",
+        characterId: "knox",
+        characterRole: "revealing the connection",
+      },
+      {
+        id: "birthday_cake_betrayal-4",
+        type: "reveal",
+        imageUrl: comicUrl("birthday_cake_betrayal", 4, "dramatic revelation panel, the woman's smile fading as the police arrive, the cake between them"),
+        localImage: localPath("birthday_cake_betrayal", 4),
+        caption: "The cake was the dead wife's recipe. Only the first wife could have baked it. She had married her victim's brother — and her baking gave her away.",
+        unlockCondition: [{ type: "reveal" }],
+        layout: "full",
+        characterId: "knox",
+        characterRole: "revealing the full truth",
+      },
+      {
+        id: "birthday_cake_betrayal-5",
+        type: "reveal",
+        imageUrl: comicUrl("birthday_cake_betrayal", 5, "final panel, the half-eaten cake on the table, police lights through the window"),
+        localImage: localPath("birthday_cake_betrayal", 5),
+        caption: "A secret family recipe. The deadliest birthday gift.",
+        unlockCondition: [{ type: "reveal" }],
+        layout: "full",
+      },
+    ],
+  },
+
+  // ═══════════════════════════════════════════════
+  // SCI-FI
+  // ═══════════════════════════════════════════════
+  {
+    id: "time_loop_breakfast",
+    surface:
+      "A man eats breakfast alone in his kitchen. Suddenly, he sees himself walk past the window outside—dressed in the exact same clothes, holding the exact same coffee mug. Their eyes meet for one second. The man outside looks terrified. The man inside never sees his double again. What happened?",
+    truth:
+      "The man inside would eventually invent a time machine. The man outside was his future self, traveling back to this exact morning—the morning he decided to start the time machine project. The future self was terrified because he knew the invention would destroy his life. The loop was closed when the inside man, after seeing himself, decided NOT to build the machine.",
+    key_facts: [
+      "one of the men was a time traveler",
+      "the man outside was the future version",
+      "the time traveler came back to this specific day",
+      "seeing himself changed the timeline",
+      "the time machine project was the reason for the visit",
+      "the time traveler was warning himself",
+    ],
+    difficulty: "hard",
+    theme: "scifi",
+    surfaceImage:
+      "https://image.pollinations.ai/prompt/sci-fi%20cosmic%20illustration%2C%20ethereal%20lighting%2C%20futuristic%2C%20man%20seeing%20his%20double%20through%20window%2C%20time%20paradox%2C%20surreal%20morning?width=512&height=512&nologo=true",
+    revealImage:
+      "https://image.pollinations.ai/prompt/sci-fi%20comic%20panel%20revelation%2C%20cosmic%2C%20mind-bending%2C%20ethereal%2C%20man%20seeing%20his%20double%20through%20window%2C%20time%20paradox%2C%20surreal%20morning?width=512&height=512&nologo=true",
+    narratorId: "az",
+    narratorCast: ["az", "knox"],
+    comicPanels: [
+      {
+        id: "time_loop_breakfast-0",
+        type: "cover",
+        imageUrl: comicUrl("time_loop_breakfast", 0, "man eating breakfast in a kitchen, morning light, looking out the window in shock, Az in the background"),
+        localImage: localPath("time_loop_breakfast", 0),
+        caption: "A quiet breakfast. And then... he saw himself.",
+        unlockCondition: [],
+        layout: "full",
+        characterId: "az",
+        characterRole: "watching the paradox unfold",
+      },
+      {
+        id: "time_loop_breakfast-1",
+        type: "clue",
+        imageUrl: comicUrl("time_loop_breakfast", 1, "the double outside the window, same clothes, same coffee mug, terrified expression"),
+        localImage: localPath("time_loop_breakfast", 1),
+        caption: "The man outside was him. The same him. From another time.",
+        unlockCondition: [{ type: "keyword", keywords: ["time travel", "future", "double", "himself", "loop"], matchThreshold: 0.5 }],
+        layout: "spotlight",
+      },
+      {
+        id: "time_loop_breakfast-2",
+        type: "clue",
+        imageUrl: comicUrl("time_loop_breakfast", 2, "futuristic lab with a half-built time machine, blueprints scattered, the man working alone"),
+        localImage: localPath("time_loop_breakfast", 2),
+        caption: "He would invent a time machine. Would. Future tense.",
+        unlockCondition: [{ type: "keyword", keywords: ["time machine", "invent", "project", "built", "invention"], matchThreshold: 0.5 }],
+        layout: "split",
+        characterId: "az",
+        characterRole: "explaining the science",
+      },
+      {
+        id: "time_loop_breakfast-3",
+        type: "clue",
+        imageUrl: comicUrl("time_loop_breakfast", 3, "the future self looking back at the window, a lifetime of regret in his eyes"),
+        localImage: localPath("time_loop_breakfast", 3),
+        caption: "The future self was terrified. He knew what the invention would cost.",
+        unlockCondition: [{ type: "question_count", minQuestions: 12 }],
+        layout: "spotlight",
+        characterId: "knox",
+        characterRole: "reflecting on the consequences",
+      },
+      {
+        id: "time_loop_breakfast-4",
+        type: "clue",
+        imageUrl: comicUrl("time_loop_breakfast", 4, "the man inside making a decision — pushing away the blueprints, the time machine plans abandoned"),
+        localImage: localPath("time_loop_breakfast", 4),
+        caption: "After seeing himself, he made a choice.",
+        unlockCondition: [{ type: "keyword", keywords: ["decided", "change", "warning", "stopped", "timeline"], matchThreshold: 0.5 }],
+        layout: "full",
+      },
+      {
+        id: "time_loop_breakfast-5",
+        type: "reveal",
+        imageUrl: comicUrl("time_loop_breakfast", 5, "cosmic sci-fi reveal, time loop diagram showing the closed paradox, the two timelines converging"),
+        localImage: localPath("time_loop_breakfast", 5),
+        caption: "The future self came back to the morning the project started. He was terrified — because he knew it would destroy him. By seeing himself, he chose never to build it. The loop closed.",
+        unlockCondition: [{ type: "reveal" }],
+        layout: "full",
+        characterId: "az",
+        characterRole: "revealing the mind-bending truth",
+      },
+      {
+        id: "time_loop_breakfast-6",
+        type: "reveal",
+        imageUrl: comicUrl("time_loop_breakfast", 6, "final panel, an empty kitchen, morning sun, the coffee mug still on the table"),
+        localImage: localPath("time_loop_breakfast", 6),
+        caption: "The best warning comes from the person who already made the mistake.",
+        unlockCondition: [{ type: "reveal" }],
+        layout: "full",
+      },
+    ],
+  },
+  {
+    id: "mars_journal",
+    surface:
+      "The first astronaut to land on Mars finds a human skeleton in a spacesuit. The suit's ID tag reads his own name. The date on the suit's log is from 20 years in the future. The skeleton has been there for at least 10 years.",
+    truth:
+      "The astronaut's mission went wrong, and his ship crashed on Mars. He was the only survivor. Ten years later, another mission found his remains. The skeleton was his future self—he was stranded and died waiting for rescue. The date discrepancy exists because... he is living the loop again, this time with the knowledge of what happened.",
+    key_facts: [
+      "the skeleton was the astronaut's future self",
+      "he was stranded on a previous mission",
+      "the timeline is a loop",
+      "he died waiting for rescue",
+      "the skeleton is from a previous iteration",
+    ],
+    difficulty: "hard",
+    theme: "scifi",
+    surfaceImage:
+      "https://image.pollinations.ai/prompt/sci-fi%20cosmic%20illustration%2C%20ethereal%20lighting%2C%20futuristic%2C%20astronaut%20on%20Mars%20finding%20skeleton%20in%20spacesuit%2C%20cosmic%20mystery%2C%20red%20planet?width=512&height=512&nologo=true",
+    revealImage:
+      "https://image.pollinations.ai/prompt/sci-fi%20comic%20panel%20revelation%2C%20cosmic%2C%20mind-bending%2C%20ethereal%2C%20astronaut%20on%20Mars%20finding%20skeleton%20in%20spacesuit%2C%20cosmic%20mystery%2C%20red%20planet?width=512&height=512&nologo=true",
+    narratorId: "az",
+    narratorCast: ["az", "poe"],
+    comicPanels: [
+      {
+        id: "mars_journal-0",
+        type: "cover",
+        imageUrl: comicUrl("mars_journal", 0, "astronaut on the red Martian surface, standing over a skeleton in a spacesuit, red planet landscape"),
+        localImage: localPath("mars_journal", 0),
+        caption: "Mars. The first astronaut lands. And finds himself already dead.",
+        unlockCondition: [],
+        layout: "full",
+        characterId: "az",
+        characterRole: "announcing the impossible",
+      },
+      {
+        id: "mars_journal-1",
+        type: "clue",
+        imageUrl: comicUrl("mars_journal", 1, "close up of the skeleton's ID tag, the astronaut's own name visible, chilling detail"),
+        localImage: localPath("mars_journal", 1),
+        caption: "The ID tag read his own name.",
+        unlockCondition: [{ type: "keyword", keywords: ["skeleton", "his own", "ID tag", "name", "spacesuit"], matchThreshold: 0.5 }],
+        layout: "spotlight",
+        characterId: "poe",
+        characterRole: "whispering the horror",
+      },
+      {
+        id: "mars_journal-2",
+        type: "clue",
+        imageUrl: comicUrl("mars_journal", 2, "close up of the suit's log, the future date, the skeleton aged 10 years"),
+        localImage: localPath("mars_journal", 2),
+        caption: "The log was dated 20 years in the future.",
+        unlockCondition: [{ type: "keyword", keywords: ["future", "date", "log", "years", "time"], matchThreshold: 0.5 }],
+        layout: "split",
+      },
+      {
+        id: "mars_journal-3",
+        type: "clue",
+        imageUrl: comicUrl("mars_journal", 3, "flashback — crashed spaceship on Mars, lone survivor struggling to survive on the red planet"),
+        localImage: localPath("mars_journal", 3),
+        caption: "In another timeline, his ship crashed. He never made it home.",
+        unlockCondition: [{ type: "keyword", keywords: ["crashed", "stranded", "survivor", "alone", "died"], matchThreshold: 0.5 }],
+        layout: "spotlight",
+        characterId: "az",
+        characterRole: "tracing the alternate timeline",
+      },
+      {
+        id: "mars_journal-4",
+        type: "clue",
+        imageUrl: comicUrl("mars_journal", 4, "the astronaut looking from his own skeleton to the horizon, realizing with dawning horror"),
+        localImage: localPath("mars_journal", 4),
+        caption: "He was looking at his own future.",
+        unlockCondition: [{ type: "question_count", minQuestions: 15 }],
+        layout: "full",
+      },
+      {
+        id: "mars_journal-5",
+        type: "reveal",
+        imageUrl: comicUrl("mars_journal", 5, "cosmic sci-fi reveal, the time loop diagram spreading across the red planet landscape"),
+        localImage: localPath("mars_journal", 5),
+        caption: "The skeleton was his future self. In a previous loop, he was stranded and died. Now he is living the loop again — this time, with the knowledge of what happened.",
+        unlockCondition: [{ type: "reveal" }],
+        layout: "full",
+        characterId: "az",
+        characterRole: "revealing the cosmic loop",
+      },
+      {
+        id: "mars_journal-6",
+        type: "reveal",
+        imageUrl: comicUrl("mars_journal", 6, "final panel, the astronaut walking away from the skeleton toward his ship, a new choice ahead"),
+        localImage: localPath("mars_journal", 6),
+        caption: "This time, the loop might be different. This time, he knows.",
+        unlockCondition: [{ type: "reveal" }],
+        layout: "full",
+      },
+    ],
+  },
+  {
+    id: "empty_room_message",
+    surface:
+      "A scientist working alone in a sealed underground laboratory for 30 days begins finding handwritten notes on his desk every morning. The notes contain accurate predictions of what he will do that day. There are no cameras, no other people, and he has no history of sleepwalking. He checks the handwriting—it's his own.",
+    truth:
+      "The experiment was actually a test of a time-dilation field. The field caused a 24-hour loop. Each day, he lived the same day, but the notes were written by him during the PREVIOUS loop and carried over as physical artifacts. He was effectively leaving notes for himself across time loops without knowing it.",
+    key_facts: [
+      "the notes were written by himself",
+      "a time loop was occurring",
+      "physical objects could persist across loops",
+      "the experiment caused the loop",
+      "he was reliving the same day",
+      "the notes were from previous iterations",
+    ],
+    difficulty: "hard",
+    theme: "scifi",
+    surfaceImage:
+      "https://image.pollinations.ai/prompt/sci-fi%20cosmic%20illustration%2C%20ethereal%20lighting%2C%20futuristic%2C%20scientist%20in%20underground%20lab%20finding%20mysterious%20notes%2C%20time%20loop%2C%20sterile%20facility?width=512&height=512&nologo=true",
+    revealImage:
+      "https://image.pollinations.ai/prompt/sci-fi%20comic%20panel%20revelation%2C%20cosmic%2C%20mind-bending%2C%20ethereal%2C%20scientist%20in%20underground%20lab%20finding%20mysterious%20notes%2C%20time%20loop%2C%20sterile%20facility?width=512&height=512&nologo=true",
+    narratorId: "knox",
+    narratorCast: ["knox", "az"],
+    comicPanels: [
+      {
+        id: "empty_room_message-0",
+        type: "cover",
+        imageUrl: comicUrl("empty_room_message", 0, "sterile underground lab, scientist at a desk, a mysterious handwritten note in front of him"),
+        localImage: localPath("empty_room_message", 0),
+        caption: "A sealed underground lab. A scientist alone for 30 days. And every morning... a note.",
+        unlockCondition: [],
+        layout: "full",
+        characterId: "knox",
+        characterRole: "setting the scene",
+      },
+      {
+        id: "empty_room_message-1",
+        type: "clue",
+        imageUrl: comicUrl("empty_room_message", 1, "close up of the note, predictions written in the scientist's own handwriting"),
+        localImage: localPath("empty_room_message", 1),
+        caption: "The handwriting was his own. But he didn't write these notes.",
+        unlockCondition: [{ type: "keyword", keywords: ["handwriting", "his own", "wrote", "notes", "himself"], matchThreshold: 0.5 }],
+        layout: "spotlight",
+        characterId: "az",
+        characterRole: "baffled by the paradox",
+      },
+      {
+        id: "empty_room_message-2",
+        type: "clue",
+        imageUrl: comicUrl("empty_room_message", 2, "the time-dilation field generator, glowing with strange energy, the experiment in progress"),
+        localImage: localPath("empty_room_message", 2),
+        caption: "The experiment was not what he thought it was.",
+        unlockCondition: [{ type: "keyword", keywords: ["time loop", "experiment", "field", "loop", "dilation"], matchThreshold: 0.5 }],
+        layout: "split",
+        characterId: "knox",
+        characterRole: "explaining the science",
+      },
+      {
+        id: "empty_room_message-3",
+        type: "clue",
+        imageUrl: comicUrl("empty_room_message", 3, "diagram showing the 24-hour loop, notes carrying over from one iteration to the next"),
+        localImage: localPath("empty_room_message", 3),
+        caption: "Each day was the same day. Physical objects persisted.",
+        unlockCondition: [{ type: "question_count", minQuestions: 12 }],
+        layout: "spotlight",
+        characterId: "az",
+        characterRole: "diagramming the loop",
+      },
+      {
+        id: "empty_room_message-4",
+        type: "reveal",
+        imageUrl: comicUrl("empty_room_message", 4, "cosmic sci-fi reveal, the full time loop visualization, the scientist in the center of the paradox"),
+        localImage: localPath("empty_room_message", 4),
+        caption: "He was living the same day over and over. The notes were from previous loops — written by himself, in iterations he doesn't remember. The experiment was never about isolation. It was about time.",
+        unlockCondition: [{ type: "reveal" }],
+        layout: "full",
+        characterId: "knox",
+        characterRole: "revealing the truth about time",
+      },
+      {
+        id: "empty_room_message-5",
+        type: "reveal",
+        imageUrl: comicUrl("empty_room_message", 5, "final panel, the scientist at his desk, now understanding, a note in his own hand before him"),
+        localImage: localPath("empty_room_message", 5),
+        caption: "He was his own informant. Across infinite todays.",
+        unlockCondition: [{ type: "reveal" }],
+        layout: "full",
+      },
+    ],
+  },
+
+  // ═══════════════════════════════════════════════
+  // HISTORICAL
+  // ═══════════════════════════════════════════════
+  {
+    id: "viking_grave_goods",
+    surface:
+      "Archaeologists open a 10th-century Viking grave in Sweden. Inside, they find a skeleton clutching a modern Swiss Army knife. Carbon dating confirms: the grave is 1,000 years old, and the knife is less than 50 years old. The grave was sealed and undisturbed. No sign of grave robbery.",
+    truth:
+      "A time capsule was buried by a 20th-century archaeologist as a prank. He dug through a sealed grave using surgical precision that left no visible disturbance, placed the knife in the skeleton's hand, and resealed the grave using methods indistinguishable from natural soil compaction over centuries. The 'undisturbed' assessment was wrong.",
+    key_facts: [
+      "the knife was planted in modern times",
+      "a prank was committed by an archaeologist",
+      "the grave was accessed without visible disturbance",
+      "the knife is genuinely modern",
+      "the sealing was done with advanced technique",
+    ],
+    difficulty: "medium",
+    theme: "historical",
+    surfaceImage:
+      "https://image.pollinations.ai/prompt/vintage%20historical%20illustration%2C%20sepia%20tones%2C%20antique%20style%2C%20archaeologists%20opening%20Viking%20grave%2C%20ancient%20skeleton%20with%20modern%20object%2C%20mysterious?width=512&height=512&nologo=true",
+    revealImage:
+      "https://image.pollinations.ai/prompt/historical%20comic%20panel%20vintage%2C%20dramatic%20period%20illustration%2C%20archaeologists%20opening%20Viking%20grave%2C%20ancient%20skeleton%20with%20modern%20object%2C%20mysterious?width=512&height=512&nologo=true",
+    narratorId: "knox",
+    narratorCast: ["knox", "jin"],
+    comicPanels: [
+      {
+        id: "viking_grave_goods-0",
+        type: "cover",
+        imageUrl: comicUrl("viking_grave_goods", 0, "archaeologists opening an ancient Viking grave, sepia tones, Professor Knox observing with scholarly interest"),
+        localImage: localPath("viking_grave_goods", 0),
+        caption: "A thousand-year-old grave. A modern Swiss Army knife. How?",
+        unlockCondition: [],
+        layout: "full",
+        characterId: "knox",
+        characterRole: "examining the artifact",
+      },
+      {
+        id: "viking_grave_goods-1",
+        type: "clue",
+        imageUrl: comicUrl("viking_grave_goods", 1, "the skeleton's hand clutching the modern knife, the anachronism stark against ancient bones"),
+        localImage: localPath("viking_grave_goods", 1),
+        caption: "The knife was less than 50 years old.",
+        unlockCondition: [{ type: "keyword", keywords: ["modern", "knife", "50 years", "planted", "prank"], matchThreshold: 0.5 }],
+        layout: "spotlight",
+        characterId: "jin",
+        characterRole: "pointing out the impossibility",
+      },
+      {
+        id: "viking_grave_goods-2",
+        type: "clue",
+        imageUrl: comicUrl("viking_grave_goods", 2, "the seal of the grave shown intact, no visible disturbance, a perfectly undisturbed site"),
+        localImage: localPath("viking_grave_goods", 2),
+        caption: "The grave was sealed. Undisturbed. Or so they thought.",
+        unlockCondition: [{ type: "keyword", keywords: ["sealed", "undisturbed", "access", "no disturbance", "robbery"], matchThreshold: 0.5 }],
+        layout: "split",
+      },
+      {
+        id: "viking_grave_goods-3",
+        type: "clue",
+        imageUrl: comicUrl("viking_grave_goods", 3, "flashback — 20th century archaeologist with surgical tools, carefully accessing the grave under cover of night"),
+        localImage: localPath("viking_grave_goods", 3),
+        caption: "Someone accessed the grave with surgical precision.",
+        unlockCondition: [{ type: "keyword", keywords: ["archaeologist", "prank", "accessed", "surgical", "precision"], matchThreshold: 0.5 }],
+        layout: "spotlight",
+        characterId: "jin",
+        characterRole: "tracking the culprit",
+      },
+      {
+        id: "viking_grave_goods-4",
+        type: "clue",
+        imageUrl: comicUrl("viking_grave_goods", 4, "the archaeologist resealing the grave with advanced technique, indistinguishable from natural compaction"),
+        localImage: localPath("viking_grave_goods", 4),
+        caption: "The resealing was indistinguishable from centuries of natural compaction.",
+        unlockCondition: [{ type: "question_count", minQuestions: 10 }],
+        layout: "full",
+        characterId: "knox",
+        characterRole: "explaining the technique",
+      },
+      {
+        id: "viking_grave_goods-5",
+        type: "reveal",
+        imageUrl: comicUrl("viking_grave_goods", 5, "dramatic sepia-toned reveal, the prank exposed, the 20th century archaeologist revealed"),
+        localImage: localPath("viking_grave_goods", 5),
+        caption: "A prank by a 20th-century archaeologist. He accessed the grave with surgical precision, placed the knife, and resealed it so perfectly that the 'undisturbed' assessment was wrong.",
+        unlockCondition: [{ type: "reveal" }],
+        layout: "full",
+        characterId: "knox",
+        characterRole: "revealing the prankster",
+      },
+      {
+        id: "viking_grave_goods-6",
+        type: "reveal",
+        imageUrl: comicUrl("viking_grave_goods", 6, "final panel, the grave resealed, the landscape unchanged, a secret hidden for decades"),
+        localImage: localPath("viking_grave_goods", 6),
+        caption: "The best pranks are the ones that baffle archaeologists for generations.",
+        unlockCondition: [{ type: "reveal" }],
+        layout: "full",
+      },
+    ],
+  },
+  {
+    id: "titanic_swim",
+    surface:
+      "A man books a first-class ticket on the Titanic. The night before departure, he has a vivid nightmare of the ship sinking. Terrified, he cancels his ticket. The Titanic sinks exactly as in his dream. Two weeks later, he drowns in a bathtub in his own home. Why didn't he survive?",
+    truth:
+      "The dream made him overconfident—he believed fate had saved him for a reason. But fate doesn't work that way. He slipped getting out of the bath, hit his head, and drowned in six inches of water. The dream didn't make him immortal; it just made him a man who survived one disaster and died in the most mundane way possible.",
+    key_facts: [
+      "he survived the Titanic by canceling",
+      "he had a premonition dream",
+      "he died in a bathtub",
+      "the death was an accident",
+      "surviving one disaster doesn't prevent another",
+      "he slipped and hit his head",
+    ],
+    difficulty: "easy",
+    theme: "historical",
+    surfaceImage:
+      "https://image.pollinations.ai/prompt/vintage%20historical%20illustration%2C%20sepia%20tones%2C%20antique%20style%2C%20man%20canceling%20Titanic%20ticket%20after%20nightmare%2C%20vintage%201912%20atmosphere%2C%20dramatic?width=512&height=512&nologo=true",
+    revealImage:
+      "https://image.pollinations.ai/prompt/historical%20comic%20panel%20vintage%2C%20dramatic%20period%20illustration%2C%20man%20canceling%20Titanic%20ticket%20after%20nightmare%2C%20vintage%201912%20atmosphere%2C%20dramatic?width=512&height=512&nologo=true",
+    narratorId: "jin",
+    narratorCast: ["jin", "az"],
+    comicPanels: [
+      {
+        id: "titanic_swim-0",
+        type: "cover",
+        imageUrl: comicUrl("titanic_swim", 0, "man having a nightmare of the Titanic sinking, sepia-toned vintage atmosphere, Detective Jin watching"),
+        localImage: localPath("titanic_swim", 0),
+        caption: "A dream saved him from the Titanic. But fate had other plans.",
+        unlockCondition: [],
+        layout: "full",
+        characterId: "jin",
+        characterRole: "narrating the irony",
+      },
+      {
+        id: "titanic_swim-1",
+        type: "clue",
+        imageUrl: comicUrl("titanic_swim", 1, "the man canceling his ticket at the ticket office, a look of relief on his face, vintage 1912 atmosphere"),
+        localImage: localPath("titanic_swim", 1),
+        caption: "Terrified by his dream, he canceled. The ship sank. He survived.",
+        unlockCondition: [{ type: "keyword", keywords: ["premonition", "dream", "nightmare", "canceled", "survived"], matchThreshold: 0.5 }],
+        layout: "spotlight",
+      },
+      {
+        id: "titanic_swim-2",
+        type: "clue",
+        imageUrl: comicUrl("titanic_swim", 2, "the Titanic sinking in the distance, the man reading the news on shore, feeling blessed"),
+        localImage: localPath("titanic_swim", 2),
+        caption: "He believed fate had saved him for a reason.",
+        unlockCondition: [{ type: "keyword", keywords: ["fate", "saved", "overconfident", "reason", "survive"], matchThreshold: 0.5 }],
+        layout: "split",
+        characterId: "az",
+        characterRole: "commenting on hubris",
+      },
+      {
+        id: "titanic_swim-3",
+        type: "clue",
+        imageUrl: comicUrl("titanic_swim", 3, "a mundane bathroom, the man slipping getting out of the bathtub, an ordinary tragedy"),
+        localImage: localPath("titanic_swim", 3),
+        caption: "Two weeks later. His own bathroom. An ordinary accident.",
+        unlockCondition: [{ type: "question_count", minQuestions: 8 }],
+        layout: "spotlight",
+        characterId: "jin",
+        characterRole: "tracing the irony",
+      },
+      {
+        id: "titanic_swim-4",
+        type: "reveal",
+        imageUrl: comicUrl("titanic_swim", 4, "dramatic sepia-toned reveal, the Titanic sinking on one side, the bathtub on the other, the irony of two deaths"),
+        localImage: localPath("titanic_swim", 4),
+        caption: "He survived the most famous maritime disaster in history. Two weeks later, he slipped in his bathtub, hit his head, and drowned in six inches of water. The dream didn't make him immortal. It just delayed the inevitable.",
+        unlockCondition: [{ type: "reveal" }],
+        layout: "full",
+        characterId: "jin",
+        characterRole: "revealing the cosmic irony",
+      },
+      {
+        id: "titanic_swim-5",
+        type: "reveal",
+        imageUrl: comicUrl("titanic_swim", 5, "final panel, the empty bathtub, the Titanic newspaper headline on the floor, silence"),
+        localImage: localPath("titanic_swim", 5),
+        caption: "Fate doesn't save people. It just picks the moment.",
+        unlockCondition: [{ type: "reveal" }],
+        layout: "full",
+      },
+    ],
+  },
+  {
+    id: "lighthouse_keepers",
+    surface:
+      "In 1900, three lighthouse keepers on a remote Scottish island vanish without a trace. The lighthouse lamp is still burning. The table is set for dinner—three plates, food uneaten. The clocks have stopped. The front door is bolted from the inside. What happened to them?",
+    truth:
+      "A rogue wave, far larger than any recorded, struck the lighthouse during a storm. One keeper was swept away while checking the landing outside. The other two went to rescue him, leaving the door open behind them. A second wave hit, closing the door with enough force to bolt it, and swept the remaining two into the sea. The wave was so large it was never documented because no one on the mainland witnessed it.",
+    key_facts: [
+      "a giant wave struck the lighthouse",
+      "one keeper was swept away first",
+      "the others went to help",
+      "a second wave closed the door",
+      "all three were taken by the sea",
+      "the wave was unprecedented in size",
+    ],
+    difficulty: "medium",
+    theme: "historical",
+    surfaceImage:
+      "https://image.pollinations.ai/prompt/vintage%20historical%20illustration%2C%20sepia%20tones%2C%20antique%20style%2C%20three%20lighthouse%20keepers%20vanished%2C%20empty%20dinner%20table%2C%20remote%20Scottish%20island%2C%20storm?width=512&height=512&nologo=true",
+    revealImage:
+      "https://image.pollinations.ai/prompt/historical%20comic%20panel%20vintage%2C%20dramatic%20period%20illustration%2C%20three%20lighthouse%20keepers%20vanished%2C%20empty%20dinner%20table%2C%20remote%20Scottish%20island%2C%20storm?width=512&height=512&nologo=true",
+    narratorId: "poe",
+    narratorCast: ["poe", "knox"],
+    comicPanels: [
+      {
+        id: "lighthouse_keepers-0",
+        type: "cover",
+        imageUrl: comicUrl("lighthouse_keepers", 0, "remote Scottish lighthouse in a storm, sepia tones, the lamp still burning, Lady Poe narrating from the rocks"),
+        localImage: localPath("lighthouse_keepers", 0),
+        caption: "Three keepers. A burning lamp. An untouched dinner. And then... nothing.",
+        unlockCondition: [],
+        layout: "full",
+        characterId: "poe",
+        characterRole: "setting the eerie scene",
+      },
+      {
+        id: "lighthouse_keepers-1",
+        type: "clue",
+        imageUrl: comicUrl("lighthouse_keepers", 1, "the lighthouse interior, table set for three, food uneaten, clocks stopped, everything frozen in time"),
+        localImage: localPath("lighthouse_keepers", 1),
+        caption: "The table was set. The food was uneaten. The clocks had stopped.",
+        unlockCondition: [{ type: "keyword", keywords: ["table", "dinner", "clocks", "uneaten", "inside"], matchThreshold: 0.5 }],
+        layout: "spotlight",
+        characterId: "knox",
+        characterRole: "examining the scene",
+      },
+      {
+        id: "lighthouse_keepers-2",
+        type: "clue",
+        imageUrl: comicUrl("lighthouse_keepers", 2, "a massive rogue wave rising against the lighthouse, far larger than any recorded, terrifying scale"),
+        localImage: localPath("lighthouse_keepers", 2),
+        caption: "A wave — larger than any recorded — struck the lighthouse.",
+        unlockCondition: [{ type: "keyword", keywords: ["wave", "storm", "rogue", "sea", "water"], matchThreshold: 0.5 }],
+        layout: "full",
+      },
+      {
+        id: "lighthouse_keepers-3",
+        type: "clue",
+        imageUrl: comicUrl("lighthouse_keepers", 3, "one keeper being swept off the landing, arms reaching out, the other two running to help"),
+        localImage: localPath("lighthouse_keepers", 3),
+        caption: "One keeper was swept away. The others went to rescue him.",
+        unlockCondition: [{ type: "keyword", keywords: ["swept away", "rescue", "first", "went to help"], matchThreshold: 0.5 }],
+        layout: "split",
+        characterId: "poe",
+        characterRole: "describing the cascade",
+      },
+      {
+        id: "lighthouse_keepers-4",
+        type: "clue",
+        imageUrl: comicUrl("lighthouse_keepers", 4, "the second wave crashing against the door, slamming it shut with immense force, the bolt engaging"),
+        localImage: localPath("lighthouse_keepers", 4),
+        caption: "A second wave closed the door with enough force to bolt it.",
+        unlockCondition: [{ type: "question_count", minQuestions: 12 }],
+        layout: "spotlight",
+      },
+      {
+        id: "lighthouse_keepers-5",
+        type: "reveal",
+        imageUrl: comicUrl("lighthouse_keepers", 5, "dramatic sepia-toned reveal, the lighthouse in the storm, the three keepers lost to the sea"),
+        localImage: localPath("lighthouse_keepers", 5),
+        caption: "A rogue wave swept the first keeper away. His colleagues went to save him. A second wave slammed the door shut and swept them all into the sea. The wave was so massive, no one on the mainland ever witnessed it. The door bolted itself.",
+        unlockCondition: [{ type: "reveal" }],
+        layout: "full",
+        characterId: "poe",
+        characterRole: "revealing the sea's secret",
+      },
+      {
+        id: "lighthouse_keepers-6",
+        type: "reveal",
+        imageUrl: comicUrl("lighthouse_keepers", 6, "final panel, the lighthouse lamp still burning, the storm passed, an eternal mystery on the empty island"),
+        localImage: localPath("lighthouse_keepers", 6),
+        caption: "The lamp still burns. The sea keeps its secrets.",
+        unlockCondition: [{ type: "reveal" }],
+        layout: "full",
+      },
+    ],
+  },
+];
+
+export function getAllPuzzles(): Puzzle[] {
+  return BUILTIN_PUZZLES;
+}
+
+export function getRandomPuzzle(theme?: PuzzleTheme): Puzzle {
+  const puzzles = theme ? BUILTIN_PUZZLES.filter((p) => p.theme === theme) : BUILTIN_PUZZLES;
+  const pool = puzzles.length > 0 ? puzzles : BUILTIN_PUZZLES;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+export function getPuzzleById(id: string): Puzzle | undefined {
+  return BUILTIN_PUZZLES.find((p) => p.id === id);
+}
